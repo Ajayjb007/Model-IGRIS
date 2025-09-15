@@ -1,0 +1,62 @@
+<script>
+const enrollmentText = document.getElementById('enrollmentText');
+const submitBtn = document.getElementById('submitBtn');
+let typingEvents = [];
+
+// Record all keys
+enrollmentText.addEventListener('keydown', (event) => {
+    typingEvents.push({
+        key: event.key,
+        code: event.code,
+        action: 'keydown',
+        timestamp: Date.now()
+    });
+});
+
+enrollmentText.addEventListener('keyup', (event) => {
+    typingEvents.push({
+        key: event.key,
+        code: event.code,
+        action: 'keyup',
+        timestamp: Date.now()
+    });
+});
+
+submitBtn.addEventListener('click', () => {
+    console.log("Typing events:", typingEvents);
+
+    if (typingEvents.length < 10) {
+        alert("Please type at least 10 keys.");
+        return;
+    }
+
+    // You can send either raw events OR precomputed features
+    const sendRawEvents = true; // change to false if you want to send features
+
+    let payload;
+    if (sendRawEvents) {
+        payload = { typing_data: typingEvents };
+    } else {
+        // Example of precomputed features
+        payload = {
+            reaction_time: 0.42,
+            accuracy_rate: 0.97,
+            decision_consistency: 0.93,
+            label: 1
+        };
+    }
+
+    fetch("{{ url_for('api_enroll') }}", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        typingEvents = [];
+        enrollmentText.value = '';
+    })
+    .catch(err => console.error("Error sending typing data:", err));
+});
+</script>

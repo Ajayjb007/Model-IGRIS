@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2 class="mb-4">Typing Enrollment</h2>
+
+    <p id="sentence" class="fs-5">Type the following sentence exactly as shown:</p>
+    <blockquote class="fs-5 fst-italic">
+        The quick brown fox jumps over the lazy dog.
+    </blockquote>
+
+    <textarea id="typingArea" class="form-control" rows="3" placeholder="Start typing here..." autofocus></textarea>
+    <button id="submitBtn" class="btn btn-primary mt-3">Submit Enrollment</button>
+
+    <div class="mt-3" id="message"></div>
+</div>
+
+<script>
+const typingArea = document.getElementById('typingArea');
+const submitBtn = document.getElementById('submitBtn');
+const sentence = document.getElementById('sentence').nextElementSibling.textContent;
+
+let startTime = null;
+let typedCharacters = 0;
+let totalTyped = 0;
+
+// Start timing on first key press
+typingArea.addEventListener('keydown', (e) => {
+    if (!startTime) startTime = performance.now();
+    totalTyped++;
+});
+
+// Calculate metrics and submit
+submitBtn.addEventListener('click', () => {
+    if (!startTime) {
+        alert("Please start typing before submitting!");
+        return;
+    }
+
+    const typedText = typingArea.value;
+    const endTime = performance.now();
+    const duration = (endTime - startTime) / 1000; // seconds
+
+    // --- Accuracy calculation ---
+    const minLength = Math.min(typedText.length, sentence.length);
+    let correctChars = 0;
+    for (let i = 0; i < minLength; i++) {
+        if (typedText[i] === sentence[i]) correctChars++;
+    }
+    const accuracy = correctChars / sentence.length; // 0 to 1
+
+    // --- Reaction time ---
+    const reaction_time = duration / typedText.length; // average time per character
+
+    // --- Decision consistency (simplified example) ---
+    // ratio of correct characters typed consecutively / total
+    let consistencyCount = 0;
+    for (let i = 0; i < minLength; i++) {
+        if (typedText[i] === sentence[i]) consistencyCount++;
+    }
+    const decision_consistency = consistencyCount / typedText.length;
+
+    // Prepare data
+    const data = {
+        reaction_time: parseFloat(reaction_time.toFixed(3)),
+        accuracy_rate: parseFloat(accuracy.toFixed(3)),
+        decision_consistency: parseFloat(decision_consistency.toFixed(3)),
+        label: 1
+    };
+
+    // Send data to server
+    fetch('/api/enroll', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+        const messageDiv = document.getElementById('message');
+        messageDiv.textContent = res.message;
+        messageDiv.style.color = res.status === 'success' ? 'green' : 'red';
+        typingArea.value = '';
+        startTime = null;
+    })
+    .catch(err => {
+        const messageDiv = document.getElementById('message');
+        messageDiv.textContent = 'Error submitting enrollment.';
+        messageDiv.style.color = 'red';
+        console.error(err);
+    });
+});
+</script>
+{% endblock %}
